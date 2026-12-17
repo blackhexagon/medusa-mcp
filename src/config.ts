@@ -35,6 +35,7 @@ export interface Config {
 
   toolMode: ToolMode;
   readOnly: boolean;
+  splitCallTool: boolean;
   includeTags: string[];
   excludeTags: string[];
   excludeOperations: string[];
@@ -136,6 +137,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 
     toolMode,
     readOnly: bool(env.MEDUSA_READ_ONLY, false),
+    splitCallTool: bool(env.MCP_SPLIT_CALL_TOOL, false),
     includeTags: list(env.MEDUSA_INCLUDE_TAGS),
     excludeTags: list(env.MEDUSA_EXCLUDE_TAGS),
     excludeOperations: list(env.MEDUSA_EXCLUDE_OPERATIONS),

@@ -161,7 +161,7 @@ function dynamicTools(ctx: ToolContext): ToolDefinition[] {
     "and filters like query.q for search. Returns the raw JSON response." +
     (config.readOnly ? " READ-ONLY mode: only GET requests are allowed." : "");
 
-  tools.push({
+  const call: ToolDefinition = {
     tool: {
       name: "medusa_call_operation",
       title: "Call a Medusa Admin API operation",
@@ -231,9 +231,59 @@ function dynamicTools(ctx: ToolContext): ToolDefinition[] {
         signal,
       });
     },
-  });
+  };
 
+  if (!config.splitCallTool) {
+    tools.push(call);
+    return tools;
+  }
+  tools.push(splitCallTool(catalog, call, true));
+  if (!config.readOnly) tools.push(splitCallTool(catalog, call, false));
+  for (const t of tools) {
+    t.tool.description = t.tool.description?.replaceAll(
+      "medusa_call_operation",
+      "medusa_read_operation (GET) or medusa_write_operation",
+    );
+  }
   return tools;
+}
+
+/**
+ * MCP_SPLIT_CALL_TOOL: medusa_read_operation (GET only) and medusa_write_operation (POST/PUT/PATCH/DELETE),
+ * so clients can auto-approve reads and require confirmation for writes. Both reuse the call handler.
+ */
+function splitCallTool(catalog: Catalog, call: ToolDefinition, read: boolean): ToolDefinition {
+  const other = read ? "medusa_write_operation" : "medusa_read_operation";
+  const properties: Record<string, any> = { ...call.tool.inputSchema.properties };
+  if (read) delete properties.body;
+  if (properties.method) {
+    properties.method = { ...properties.method, enum: properties.method.enum.filter((m: string) => (m === "GET") === read) };
+  }
+  return {
+    tool: {
+      ...call.tool,
+      name: read ? "medusa_read_operation" : "medusa_write_operation",
+      title: read ? "Read via the Medusa Admin API" : "Change data via the Medusa Admin API",
+      description:
+        (read
+          ? `Read-only: GET operations only. For other operations use ${other}. `
+          : `Write: POST/PUT/PATCH/DELETE operations only. For GET operations use ${other}. `) + call.tool.description,
+      inputSchema: { ...call.tool.inputSchema, properties },
+      annotations: read
+        ? { readOnlyHint: true, openWorldHint: true }
+        : { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
+    },
+    handler: async (args, signal) => {
+      const method =
+        typeof args.operation_id === "string" && args.operation_id
+          ? catalog.get(args.operation_id)?.method
+          : typeof args.method === "string" ? args.method.toUpperCase() : undefined;
+      if (method && (method === "GET") !== read) {
+        return textResult(`${args.operation_id || method} is a ${method} operation: use ${other} instead.`, true);
+      }
+      return call.handler(args, signal);
+    },
+  };
 }
 
 // ---------------------------------------------------------------------------
