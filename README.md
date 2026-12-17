@@ -34,6 +34,7 @@ An [MCP](https://modelcontextprotocol.io) server for the **Medusa v2 Admin API**
 | `MCP_ALLOW_UNAUTHENTICATED` | `false` | Local testing only |
 | `MCP_TOOL_MODE` | `dynamic` | `dynamic` or `full` |
 | `MEDUSA_READ_ONLY` | `false` | Allow only GET operations |
+| `MCP_SPLIT_CALL_TOOL` | `false` | Dynamic mode: replace `medusa_call_operation` with `medusa_read_operation` (GET only) and `medusa_write_operation` (POST/PUT/PATCH/DELETE), so a client can auto-approve reads and ask for confirmation on writes |
 | `MEDUSA_INCLUDE_TAGS` | – | e.g. `Products,Orders,Customers,Inventory Items` |
 | `MEDUSA_EXCLUDE_TAGS` | – | e.g. `Users,Api Keys,Invites` |
 | `MEDUSA_EXCLUDE_OPERATIONS` | – | e.g. `DeleteProductsId,DeleteOrdersId` |

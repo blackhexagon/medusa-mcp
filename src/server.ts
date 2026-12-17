@@ -16,7 +16,8 @@ function instructions(config: Config, operationCount: number): string {
   const lines = [
     `This server exposes the Medusa v2 Admin API (${operationCount} operations) of one store.`,
     config.toolMode === "dynamic"
-      ? "Workflow: medusa_search_operations (find the endpoint) -> medusa_describe_operation (see params/body) -> medusa_call_operation."
+      ? "Workflow: medusa_search_operations (find the endpoint) -> medusa_describe_operation (see params/body) -> " +
+        (config.splitCallTool ? "medusa_read_operation (GET) or medusa_write_operation (POST/DELETE)." : "medusa_call_operation.")
       : "Each Admin API operation is a separate tool; path params are top-level arguments, query params go in `query`, the JSON body in `body`.",
     "Medusa tips:",
     "- List endpoints support `limit`, `offset`, `order` (e.g. \"-created_at\") and return `count`. Keep `limit` small (10-50).",
